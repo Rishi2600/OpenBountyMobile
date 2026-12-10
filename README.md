@@ -103,7 +103,7 @@ for every state change.
 **What it does not guarantee:**
 
 - **The code can still be changed.** The upgrade authority is a single
-  wallet, `CCsJcqHJRLELykJ1GCTWvihUGFkFaP1eRws1MUAE6Ev6`, which could
+  wallet, `tTT4D9rUX5c42F25jiMK1m5ZHWaMVDvsZ2XNdab9jUW`, which could
   deploy new code, including code that moves escrowed funds. Moving it to
   a Squads multisig is planned but **not done yet**.
 - **Judge independence.** The organizer chooses the judges. The program
@@ -172,6 +172,22 @@ in `onchain/programs/openbounty/Cargo.toml`. That string is `"1.1.2"`,
 which keeps the CLI at 1.1.2 while the lock file resolves the crate to
 1.2.0. Run Anchor commands from `onchain/`.
 
+## Keys
+
+This project's keys and Solana CLI config live outside the repo, in
+`~/.config/openbounty-mobile/`:
+
+| File | Purpose |
+|---|---|
+| `keys/deployer.json` | Provider wallet in `Anchor.toml`, and the devnet upgrade authority (`tTT4D9rUX5c42F25jiMK1m5ZHWaMVDvsZ2XNdab9jUW`) |
+| `solana-cli.yml` | Solana CLI config: devnet, with `deployer.json` as the keypair |
+
+It does not use `~/.config/solana/id.json` or the global Solana CLI
+config. Pass the config to every `solana` command with
+`-C ~/.config/openbounty-mobile/solana-cli.yml`. `deployer.json` has no
+seed phrase, so the file is the only copy: keep a backup. Fund it with
+devnet SOL before a deploy or the smoke test.
+
 ## Onchain: Build, Test, Deploy
 
 Prerequisites: Rust, Anchor CLI, Surfpool, Node.js and Yarn. Surfpool is
@@ -196,9 +212,11 @@ is chosen on the command line:
 ```bash
 cd onchain
 anchor build
-solana program show 3xbu7yrMBpbhtzb5FqJgTydvEtPHBKWoQAQ5Vaw5nMCM --url devnet   # current data length
+solana program show 3xbu7yrMBpbhtzb5FqJgTydvEtPHBKWoQAQ5Vaw5nMCM \
+  -C ~/.config/openbounty-mobile/solana-cli.yml   # current data length
 # only if the new .so is larger than the current data length:
-solana program extend 3xbu7yrMBpbhtzb5FqJgTydvEtPHBKWoQAQ5Vaw5nMCM <extra bytes> --url devnet
+solana program extend 3xbu7yrMBpbhtzb5FqJgTydvEtPHBKWoQAQ5Vaw5nMCM <extra bytes> \
+  -C ~/.config/openbounty-mobile/solana-cli.yml
 anchor deploy --provider.cluster devnet --no-idl -- --no-auto-extend
 anchor idl upgrade --filepath target/idl/openbounty.json \
   3xbu7yrMBpbhtzb5FqJgTydvEtPHBKWoQAQ5Vaw5nMCM --provider.cluster devnet
@@ -217,7 +235,7 @@ Smoke test against the deployed program:
 cd onchain
 OPENBOUNTY_DEVNET=1 \
 ANCHOR_PROVIDER_URL=https://api.devnet.solana.com \
-ANCHOR_WALLET=$HOME/.config/solana/id.json \
+ANCHOR_WALLET=$HOME/.config/openbounty-mobile/keys/deployer.json \
 yarn run ts-mocha -p ./tsconfig.json -t 1000000 tests/openbounty.ts --grep "devnet smoke"
 ```
 
