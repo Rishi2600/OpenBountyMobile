@@ -197,8 +197,18 @@ Solana CLI is needed for `solana program` and `solana-keygen` commands.
 ```bash
 cd onchain
 anchor build
-anchor test        # local Surfpool only
+# terminal 1: a local Surfpool that funds only the project wallet
+surfpool start --offline --no-deploy --no-tui --no-studio --log-level none \
+  --block-production-mode clock \
+  --airdrop-keypair-path ~/.config/openbounty-mobile/keys/deployer.json
+# terminal 2: Anchor deploys and tests with the project wallet
+anchor test --skip-local-validator
 ```
+
+Don't run plain `anchor test`. Surfpool 1.5.0 then funds
+`~/.config/solana/id.json` instead of the project wallet and signs its
+local deploy with it, so the tests fail. A `yarn test` script that wraps
+the two commands above is planned.
 
 **Tests never run against devnet by accident.** `Anchor.toml` keeps the
 provider on `localnet`, and the test suite refuses any non-local RPC
